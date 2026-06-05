@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Daily"/>
+<title>Daily Checklist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0A0A0F;
+    --surface: #111118;
+    --border: #1a1a2a;
+    --text: #E8E8F0;
+    --muted: #555;
+    --morning: #F59E0B;
+    --afternoon: #10B981;
+    --chores: #6366F1;
+    --evening: #3B82F6;
+    --offblock: #EC4899;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overscroll-behavior: none;
+  }
+
+  body {
+    padding-bottom: max(80px, env(safe-area-inset-bottom));
+  }
+
+  /* Header */
+  #header {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+    padding: max(28px, env(safe-area-inset-top)) 20px 16px;
+    border-bottom: 1px solid #151520;
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+
+  .date-label {
+    font-size: 11px;
+    color: #444;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .title {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  /* Toggle pill */
+  #mode-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1.5px solid #2a2a3a;
+    background: transparent;
+    color: #888;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  #mode-toggle.active {
+    border-color: var(--offblock);
+    color: var(--offblock);
+    background: rgba(236,72,153,0.08);
+  }
+
+  /* Progress */
+  .progress-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .score-label { font-size: 13px; color: #666; }
+  .points-label { font-family: 'DM Mono', monospace; font-size: 13px; color: #888; }
+  .points-total { color: #444; }
+
+  .progress-track {
+    height: 6px;
+    background: #1a1a2a;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #10B981, #3B82F6);
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+    width: 0%;
+  }
+
+  /* Stats */
+  .stats-row {
+    display: flex;
+    gap: 8px;
+  }
+  .stat-chip {
+    flex: 1;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .stat-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1;
+    display: block;
+  }
+  .stat-lbl {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* Task list */
+  #tasks {
+    padding: 16px 16px 0;
+  }
+
+  .cat-section { margin-bottom: 20px; }
+
+  .cat-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 6px 4px 4px;
+    margin-bottom: 2px;
+  }
+  .cat-count { font-family: 'DM Mono', monospace; opacity: 0.6; }
+
+  .cat-body {
+    border-radius: 12px;
+    padding: 6px 4px;
+  }
+
+  .task-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    margin-bottom: 4px;
+  }
+  .task-row:hover { background: rgba(255,255,255,0.04); }
+  .task-row:active { opacity: 0.75; }
+
+  .check-circle {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #3a3a4a;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s;
+    font-size: 12px;
+  }
+  .check-circle.done {
+    border-color: transparent;
+    background: linear-gradient(135deg, #10B981, #059669);
+    color: white;
+  }
+  .check-circle.pop { animation: pop 0.35s ease; }
+  @keyframes pop {
+    0%  { transform: scale(1); }
+    40% { transform: scale(1.4); }
+    70% { transform: scale(0.9); }
+    100%{ transform: scale(1); }
+  }
+
+  .task-icon { font-size: 17px; flex-shrink: 0; }
+
+  .task-label {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 400;
+    color: #D8D8E8;
+    line-height: 1.35;
+    transition: color 0.2s;
+  }
+  .task-label.done {
+    color: #555;
+    text-decoration: line-through;
+  }
+
+  .task-pts {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    color: #333;
+    transition: color 0.2s;
+    flex-shrink: 0;
+  }
+  .task-pts.done { /* colored by JS */ }
+
+  /* Completion banner */
+  #win-banner {
+    display: none;
+    margin: 0 16px 20px;
+    padding: 16px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(16,185,129,0.15), rgba(59,130,246,0.15));
+    border: 1px solid rgba(16,185,129,0.3);
+    text-align: center;
+  }
+  #win-banner .win-emoji { font-size: 28px; margin-bottom: 4px; }
+  #win-banner .win-title { font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+  #win-banner .win-sub { font-size: 13px; color: #666; }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: #2a2a3a; border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div class="header-top">
+    <div>
+      <div class="date-label" id="date-label"></div>
+      <div class="title">Daily Checklist</div>
+    </div>
+    <button id="mode-toggle">🛫 On-Block</button>
+  </div>
+  <div class="progress-row">
+    <span class="score-label" id="score-label">Let's go</span>
+    <span class="points-label"><span id="pts-earned">0</span><span class="points-total">/<span id="pts-total">0</span> pts</span></span>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-chip">
+      <span class="stat-val" id="stat-pct" style="color:#10B981">0%</span>
+      <span class="stat-lbl">Today</span>
+    </div>
+    <div class="stat-chip">
+      <span class="stat-val" id="stat-streak" style="color:#F59E0B">0</span>
+      <span class="stat-lbl">Day streak</span>
+    </div>
+    <div class="stat-chip">
+      <span class="stat-val" id="stat-done" style="color:#3B82F6">0/0</span>
+      <span class="stat-lbl">Done</span>
+    </div>
+  </div>
+</div>
+
+<div id="tasks"></div>
+<div id="win-banner">
+  <div class="win-emoji">🔥</div>
+  <div class="win-title">Perfect Day</div>
+  <div class="win-sub">Every single task done. This is how habits form.</div>
+</div>
+
+<script>
+const CORE = [
+  { id:"wake",          cat:"morning",   icon:"☀️",  label:"Wake up & make bed",                                pts:5  },
+  { id:"hydrate",       cat:"morning",   icon:"💧",  label:"Drink a full glass of water",                       pts:5  },
+  { id:"noinsta",       cat:"morning",   icon:"🚫",  label:"No Instagram — videos via iMessage only",           pts:10 },
+  { id:"breakfast",     cat:"morning",   icon:"🍳",  label:"High-protein breakfast (eggs, Greek yogurt, etc.)", pts:10 },
+  { id:"read",          cat:"afternoon", icon:"📖",  label:"Read 15–20 min (non-fiction)",                      pts:10 },
+  { id:"chess",         cat:"afternoon", icon:"♟️",  label:"Chess puzzles (15–20 min)",                         pts:10 },
+  { id:"lunch",         cat:"afternoon", icon:"🥗",  label:"High-protein lunch",                                pts:10 },
+  { id:"dishes",        cat:"chores",    icon:"🍽️",  label:"Dishes / wipe kitchen counters",                    pts:5  },
+  { id:"tidy",          cat:"chores",    icon:"🧹",  label:"10-min tidy (common areas)",                        pts:5  },
+  { id:"dinner",        cat:"evening",   icon:"🍖",  label:"High-protein dinner (cook or prep)",                pts:10 },
+  { id:"gf_msg",        cat:"evening",   icon:"❤️",  label:"Send girlfriend a genuine message (not just a video)", pts:10 },
+  { id:"noscreen",      cat:"evening",   icon:"📵",  label:"No phone 30 min before bed",                        pts:10 },
+  { id:"reflect",       cat:"evening",   icon:"💭",  label:"1-min reflection: did I move toward my goals today?",pts:5  },
+];
+
+const OFFBLOCK = [
+  { id:"gym",           cat:"offblock",  icon:"🏋️",  label:"Gym session (compound lifts)",                      pts:20 },
+  { id:"myfitpal",      cat:"offblock",  icon:"📊",  label:"Log food in MyFitnessPal",                          pts:10 },
+  { id:"app_work",      cat:"offblock",  icon:"💻",  label:"Ready2Copy work session (2–3 hrs)",                  pts:25 },
+  { id:"recipe",        cat:"offblock",  icon:"👨‍🍳",  label:"Cook a new recipe (weekly goal)",                    pts:15 },
+  { id:"chores2",       cat:"offblock",  icon:"🧺",  label:"Laundry / bathroom / vacuum (rotate)",               pts:10 },
+  { id:"reach_out",     cat:"offblock",  icon:"📱",  label:"Reach out to a friend or family member",             pts:10 },
+  { id:"gf_evening",    cat:"offblock",  icon:"🌙",  label:"Protected evening with girlfriend (no phone)",       pts:20 },
+  { id:"weigh_in",      cat:"offblock",  icon:"⚖️",  label:"Monday weigh-in (log it)",                           pts:5  },
+];
+
+const CAT_META = {
+  morning:   { label:"Morning",   color:"#F59E0B", bg:"rgba(245,158,11,0.08)",  border:"rgba(245,158,11,0.1)"  },
+  afternoon: { label:"Afternoon", color:"#10B981", bg:"rgba(16,185,129,0.08)",  border:"rgba(16,185,129,0.1)"  },
+  chores:    { label:"Chores",    color:"#6366F1", bg:"rgba(99,102,241,0.08)",   border:"rgba(99,102,241,0.1)"  },
+  evening:   { label:"Evening",   color:"#3B82F6", bg:"rgba(59,130,246,0.08)",  border:"rgba(59,130,246,0.1)"  },
+  offblock:  { label:"Off-Block", color:"#EC4899", bg:"rgba(236,72,153,0.08)",  border:"rgba(236,72,153,0.1)"  },
+};
+
+const CAT_ORDER = ["morning","afternoon","chores","evening","offblock"];
+
+// --- State ---
+let isOffBlock = false;
+let checked = {};
+
+function getTodayKey() {
+  return new Date().toISOString().split("T")[0];
+}
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("adiv_checklist") || "{}");
+    const key = getTodayKey();
+    checked = saved[key]?.checks || {};
+    isOffBlock = saved[key]?.offBlock || false;
+  } catch { checked = {}; isOffBlock = false; }
+}
+
+function saveState() {
+  try {
+    const key = getTodayKey();
+    const saved = JSON.parse(localStorage.getItem("adiv_checklist") || "{}");
+    const all = allTasks();
+    const completed = all.every(t => checked[t.id]);
+    saved[key] = { checks: checked, offBlock: isOffBlock, completed };
+    localStorage.setItem("adiv_checklist", JSON.stringify(saved));
+  } catch {}
+}
+
+function getStreak() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("adiv_checklist") || "{}");
+    let streak = 0;
+    const today = new Date();
+    for (let i = 0; i < 60; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const key = d.toISOString().split("T")[0];
+      if (saved[key]?.completed) streak++;
+      else if (i > 0) break;
+    }
+    return streak;
+  } catch { return 0; }
+}
+
+function allTasks() {
+  return isOffBlock ? [...CORE, ...OFFBLOCK] : CORE;
+}
+
+function getScoreLabel(pct) {
+  if (pct === 100) return "Perfect day 🔥";
+  if (pct >= 80)  return "Crushing it";
+  if (pct >= 60)  return "Solid progress";
+  if (pct >= 40)  return "Getting there";
+  if (pct >= 20)  return "Just getting started";
+  return "Let's go";
+}
+
+// --- Render ---
+function renderTasks() {
+  const container = document.getElementById("tasks");
+  container.innerHTML = "";
+
+  const tasks = allTasks();
+  const groups = {};
+  tasks.forEach(t => { (groups[t.cat] = groups[t.cat] || []).push(t); });
+
+  CAT_ORDER.forEach(cat => {
+    const list = groups[cat];
+    if (!list) return;
+    const meta = CAT_META[cat];
+    const catDone = list.filter(t => checked[t.id]).length;
+
+    const section = document.createElement("div");
+    section.className = "cat-section";
+
+    const header = document.createElement("div");
+    header.className = "cat-header";
+    header.style.color = meta.color;
+    header.innerHTML = `<span>${meta.label}</span><span class="cat-count">${catDone}/${list.length}</span>`;
+    section.appendChild(header);
+
+    const body = document.createElement("div");
+    body.className = "cat-body";
+    body.style.background = meta.bg;
+    body.style.border = `1px solid ${meta.border}`;
+
+    list.forEach(task => {
+      const done = !!checked[task.id];
+      const row = document.createElement("div");
+      row.className = "task-row";
+      row.dataset.id = task.id;
+
+      row.innerHTML = `
+        <div class="check-circle ${done ? 'done' : ''}">${done ? '✓' : ''}</div>
+        <span class="task-icon">${task.icon}</span>
+        <span class="task-label ${done ? 'done' : ''}">${task.label}</span>
+        <span class="task-pts ${done ? 'done' : ''}" style="${done ? `color:${meta.color}` : ''}">+${task.pts}</span>
+      `;
+
+      row.addEventListener("click", () => toggleTask(task.id));
+      body.appendChild(row);
+    });
+
+    section.appendChild(body);
+    container.appendChild(section);
+  });
+}
+
+function updateStats() {
+  const tasks = allTasks();
+  const total = tasks.reduce((s,t) => s + t.pts, 0);
+  const earned = tasks.filter(t => checked[t.id]).reduce((s,t) => s + t.pts, 0);
+  const pct = total ? Math.round((earned/total)*100) : 0;
+  const doneCount = tasks.filter(t => checked[t.id]).length;
+
+  document.getElementById("pts-earned").textContent = earned;
+  document.getElementById("pts-total").textContent = total;
+  document.getElementById("score-label").textContent = getScoreLabel(pct);
+  document.getElementById("progress-fill").style.width = pct + "%";
+  document.getElementById("stat-pct").textContent = pct + "%";
+  document.getElementById("stat-streak").textContent = getStreak();
+  document.getElementById("stat-done").textContent = `${doneCount}/${tasks.length}`;
+
+  const banner = document.getElementById("win-banner");
+  banner.style.display = pct === 100 ? "block" : "none";
+}
+
+function updateModeToggle() {
+  const btn = document.getElementById("mode-toggle");
+  if (isOffBlock) {
+    btn.textContent = "✈️ Off-Block";
+    btn.classList.add("active");
+  } else {
+    btn.textContent = "🛫 On-Block";
+    btn.classList.remove("active");
+  }
+}
+
+function toggleTask(id) {
+  checked[id] = !checked[id];
+  saveState();
+
+  // Animate the circle
+  const row = document.querySelector(`.task-row[data-id="${id}"]`);
+  if (!row) return;
+  const circle = row.querySelector(".check-circle");
+  const label  = row.querySelector(".task-label");
+  const pts    = row.querySelector(".task-pts");
+  const done   = checked[id];
+
+  circle.classList.toggle("done", done);
+  circle.innerHTML = done ? "✓" : "";
+  circle.classList.add("pop");
+  setTimeout(() => circle.classList.remove("pop"), 400);
+
+  label.classList.toggle("done", done);
+
+  // find cat color
+  const task = allTasks().find(t => t.id === id);
+  if (task) {
+    const meta = CAT_META[task.cat];
+    pts.style.color = done ? meta.color : "#333";
+  }
+
+  // update cat count
+  const cat = task?.cat;
+  if (cat) {
+    const section = row.closest(".cat-section");
+    const header  = section?.querySelector(".cat-count");
+    if (header) {
+      const allInCat = allTasks().filter(t => t.cat === cat);
+      const doneInCat = allInCat.filter(t => checked[t.id]).length;
+      header.textContent = `${doneInCat}/${allInCat.length}`;
+    }
+  }
+
+  updateStats();
+}
+
+// --- Init ---
+function setDateLabel() {
+  const el = document.getElementById("date-label");
+  el.textContent = new Date().toLocaleDateString("en-US", {
+    weekday:"long", month:"long", day:"numeric"
+  });
+}
+
+loadState();
+setDateLabel();
+updateModeToggle();
+renderTasks();
+updateStats();
+
+document.getElementById("mode-toggle").addEventListener("click", () => {
+  isOffBlock = !isOffBlock;
+  saveState();
+  updateModeToggle();
+  renderTasks();
+  updateStats();
+});
+</script>
+</body>
+</html>
